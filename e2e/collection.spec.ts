@@ -100,6 +100,8 @@ test("searches the collection, keeping the results after opening one", async ({
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(field).toHaveValue("zeta 1999");
 
-  await field.fill("nothing like it");
+  await field.clear();
+  await field.pressSequentially("nothing like it");
+  await expect(field).toHaveValue("nothing like it");
   await expect(page.getByText("No albums match.")).toBeVisible();
 });

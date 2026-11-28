@@ -1,4 +1,4 @@
-import { startTransition, useMemo } from "react";
+import { startTransition, useDeferredValue, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { AppBar } from "@maat-apps/ui/app-bar";
@@ -22,8 +22,10 @@ export function SearchView() {
   const back = useSmartBack("/");
   const albums = useAlbums();
   const [params, setParams] = useSearchParams();
-  const text = params.get("q") ?? "";
-  const query = text.trim();
+  // The field owns its text: the router applies URL changes in a transition,
+  // so a field fed from `?q=` would lag behind fast typing and drop letters.
+  const [text, setText] = useState(() => params.get("q") ?? "");
+  const query = useDeferredValue(text.trim());
   const found = useMemo(
     () =>
       query ? sortAlbums(searchAlbums(albums, query), "artist", "asc") : [],
@@ -71,11 +73,11 @@ export function SearchView() {
           placeholder={t("searchCollectionPlaceholder")}
           className="h-14 rounded-2xl px-4 text-base"
           value={text}
-          onChange={(event) =>
-            setParams(event.target.value ? { q: event.target.value } : {}, {
-              replace: true,
-            })
-          }
+          onChange={(event) => {
+            const next = event.target.value;
+            setText(next);
+            setParams(next ? { q: next } : {}, { replace: true });
+          }}
         />
       </BottomBar>
     </div>
